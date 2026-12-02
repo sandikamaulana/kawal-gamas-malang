@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kawal Gamas Distrik Malang | TIF-3 Telkom Infrastruktur Indonesia</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- SheetJS / XLSX -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            telkom: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#be123c',
+              800: '#9f1239',
+              900: '#881337',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .slide-canvas {
+      aspect-ratio: 16 / 9;
+      min-height: 540px;
+    }
+
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .slide-canvas {
+        aspect-ratio: auto !important;
+        min-height: auto !important;
+        page-break-after: always;
+        border: 1px solid #e2e8f0 !important;
+        margin-bottom: 16px;
+      }
+      @page { size: landscape; margin: 10mm; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-600 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg no-print">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between h-auto py-3 md:h-16 gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-red-700 flex items-center justify-center shadow-md shadow-rose-900/40 shrink-0">
+            <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+                KAWAL GAMAS
+              </h1>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-600/20 text-rose-400 border border-rose-500/30 rounded-full">
+                TIF-3 MALANG
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Telkom Infrastruktur Indonesia • Distrik Malang, Blitar & Tulungagung</p>
+          </div>
+        </div>
+
+        <!-- Primary Tabs -->
+        <nav class="flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/70 order-3 md:order-2 w-full md:w-auto justify-center">
+          <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-rose-600 text-white shadow-sm">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard Performansi</span>
+          </button>
+          <button onclick="switchTab('tickets')" id="tab-btn-tickets" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50">
+            <i data-lucide="table-2" class="w-4 h-4"></i>
+            <span>Data Tiket Gamas</span>
+            <span id="nav-ticket-count" class="ml-1 px-1.5 py-0.2 text-[11px] rounded-full bg-slate-700 text-slate-200 font-mono">0</span>
+          </button>
+          <button onclick="switchTab('slides')" id="tab-btn-slides" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50">
+            <i data-lucide="presentation" class="w-4 h-4"></i>
+            <span>Slide Report</span>
+          </button>
+        </nav>
+
+        <!-- Action Tools: Cloud Sync, Import, Export, Print, Reset -->
+        <div class="flex items-center gap-2 order-2 md:order-3">
+          <button onclick="openSyncModal()" id="cloud-status-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-semibold transition" title="Pengaturan Sinkronisasi Google Sheets">
+            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            <span id="cloud-status-label">Mode Lokal</span>
+          </button>
+
+          <button onclick="syncPullFromGSheet(true)" id="btn-quick-sync" class="hidden p-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white transition" title="Tarik Data Terbaru dari Google Sheets">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+
+          <label for="excel-upload" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shadow-sm" title="Import file DETAIL TICKET GAMAS (.xlsx)">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Import Excel</span>
+          </label>
+          <input type="file" id="excel-upload" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportExcel(event)" />
+
+          <button onclick="handleExportExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition" title="Export ke Excel (.xlsx)">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span class="hidden sm:inline">Export</span>
+          </button>
+
+          <button onclick="handlePrint()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition" title="Cetak Laporan / PDF">
+            <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="hidden lg:inline">Print</span>
+          </button>
+
+          <div class="relative" id="data-menu-wrapper">
+            <button onclick="toggleDataMenu()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Pengaturan Data">
+              <i data-lucide="database" class="w-4 h-4"></i>
+            </button>
+            <div id="data-menu-dropdown" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+              <div class="px-3 py-1.5 border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Manajemen Storage</div>
+              <button onclick="confirmAction('reset')" class="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-medium">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-600"></i>
+                Reset ke 15 Data Sampel
+              </button>
+              <button onclick="confirmAction('clear')" class="w-full text-left px-3 py-2 hover:bg-rose-50 flex items-center gap-2 text-rose-600 font-medium">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                Kosongkan Semua Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print Header -->
+  <div class="hidden print-only mb-4 pb-3 border-b-2 border-slate-900">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-extrabold text-slate-900">LAPORAN PERFORMANSI & KAWAL GAMAS DISTRIK MALANG</h1>
+        <p class="text-xs text-slate-600">PT Telkom Infrastruktur Indonesia (TIF-3) • Area Malang, Blitar & Tulungagung</p>
+      </div>
+      <div class="text-right text-xs text-slate-600">
+        <p class="font-semibold" id="print-timestamp"></p>
+        <p id="print-filter-summary">Filter: Semua Data</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Wrapper -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 print-container">
+
+    <!-- ==================== TAB 1: DASHBOARD PERFORMANSI ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-2 text-slate-800 font-bold text-sm">
+            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="filter" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span>Filter Performansi</span>
+              <p class="text-[11px] font-normal text-slate-500">Sesuaikan wilayah, bulan, atau status kawal</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 flex-1 max-w-5xl">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Witel</label>
+              <select id="dash-filter-witel" onchange="onDashWitelChange()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="ALL">Semua Witel</option>
+                <option value="MALANG">MALANG</option>
+                <option value="BLITAR">BLITAR</option>
+                <option value="TULUNGAGUNG">TULUNGAGUNG</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Service Area (SA)</label>
+              <select id="dash-filter-sa" onchange="renderDashboard()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="ALL">Semua SA</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Kategori</label>
+              <select id="dash-filter-kategori" onchange="renderDashboard()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="ALL">Semua Kategori</option>
+                <option value="DISTRIBUSI">DISTRIBUSI</option>
+                <option value="FEEDER">FEEDER</option>
+                <option value="GPON">GPON</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Bulan</label>
+              <select id="dash-filter-bulan" onchange="renderDashboard()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="ALL">Semua Bulan</option>
+                <option value="JANUARI">JANUARI</option>
+                <option value="FEBRUARI">FEBRUARI</option>
+                <option value="MARET">MARET</option>
+                <option value="APRIL">APRIL</option>
+                <option value="MEI">MEI</option>
+                <option value="JUNI">JUNI</option>
+                <option value="JULI">JULI</option>
+                <option value="AGUSTUS">AGUSTUS</option>
+                <option value="SEPTEMBER">SEPTEMBER</option>
+                <option value="OKTOBER">OKTOBER</option>
+                <option value="NOVEMBER">NOVEMBER</option>
+                <option value="DESEMBER">DESEMBER</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Keterangan</label>
+              <select id="dash-filter-keterangan" onchange="renderDashboard()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="ALL">Semua Keterangan</option>
+                <option value="PERMANEN">PERMANEN</option>
+                <option value="TEMPORER">TEMPORER</option>
+                <option value="ANOMALI">ANOMALI</option>
+                <option value="CANCEL">CANCEL</option>
+              </select>
+            </div>
+
+            <div class="flex items-end">
+              <button onclick="resetDashFilters()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                Reset Filter
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Tiket Gamas</span>
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h3 id="kpi-total" class="text-3xl font-extrabold text-slate-900 font-mono">0</h3>
+            <span class="text-xs text-slate-500">insiden</span>
+          </div>
+          <div id="kpi-total-sub" class="mt-2 text-xs text-slate-500 flex items-center gap-2">
+            <span class="inline-flex items-center gap-1 text-emerald-600 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 0 Closed</span>
+            <span>•</span>
+            <span class="inline-flex items-center gap-1 text-rose-600 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> 0 Open</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Tiket Permanen</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h3 id="kpi-permanen" class="text-3xl font-extrabold text-emerald-600 font-mono">0</h3>
+            <span id="kpi-permanen-pct" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700">0%</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-500">Rasio perbaikan permanen fisik jaringan</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 rounded-2xl border border-amber-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Kawal Temporer</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h3 id="kpi-temporer" class="text-3xl font-extrabold text-amber-900 font-mono">0</h3>
+            <span class="text-xs font-semibold text-amber-700">tiket</span>
+          </div>
+          <p id="kpi-preman-open" class="mt-2 text-xs font-semibold text-amber-800">0 Ticket Preman berstatus OPEN</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Rata-rata TTR</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h3 id="kpi-mttr" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">00:00:00</h3>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Compliance &le; 4 Jam:</span>
+            <span id="kpi-compliance" class="font-bold text-sky-600">0%</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Impact Node-B</span>
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="radio-tower" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h3 id="kpi-nodeb" class="text-3xl font-extrabold text-rose-600 font-mono">0</h3>
+            <span class="text-xs text-slate-500">site terdampak</span>
+          </div>
+          <p id="kpi-nodeb-tickets" class="mt-2 text-xs text-slate-500">Dari 0 tiket bertipe NODEB / impact</p>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Tren Bulanan Gamas per Kategori</h3>
+              <p class="text-xs text-slate-500">Distribusi vs Feeder vs GPON sepanjang bulan berjalan</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-medium">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600"></span>Distribusi</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-800"></span>Feeder</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>GPON</span>
+            </div>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chart-monthly-category"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-sm font-bold text-slate-900">Status & Keterangan Penanganan</h3>
+            <p class="text-xs text-slate-500">Proporsi Permanen, Temporer, Anomali & Cancel</p>
+          </div>
+          <div class="h-56 relative flex-1 flex items-center justify-center">
+            <canvas id="chart-keterangan"></canvas>
+          </div>
+          <div id="keterangan-legend" class="mt-4 grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <div class="mb-4">
+            <h3 class="text-sm font-bold text-slate-900">Distribusi Tiket per Service Area (SA)</h3>
+            <p class="text-xs text-slate-500">Perbandingan volume gangguan antar Service Area Distrik Malang</p>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chart-sa-volume"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Rata-rata TTR (Jam) per Service Area</h3>
+              <p class="text-xs text-slate-500">Target SLA pemulihan jaringan &le; 4.0 Jam</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold border border-rose-200">Target: 4.0 Jam</span>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chart-sa-ttr"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Priority Watchlist Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-amber-50/60 to-white">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Watchlist Kawal Permanenisasi (Tiket TEMPORER & Preman OPEN)</h3>
+              <p class="text-xs text-slate-500">Daftar gangguan yang memerlukan tindak lanjut permanenisasi fisik / CRQ / CRA</p>
+            </div>
+          </div>
+          <button onclick="goToTemporerTickets()" class="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <span>Kelola di Tabel Tiket</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Incident</th>
+                <th class="py-3 px-4">Workzone / SA</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Summary Gangguan</th>
+                <th class="py-3 px-4">Ticket Preman</th>
+                <th class="py-3 px-4">Plan Permanenisasi</th>
+                <th class="py-3 px-4">Impact Node-B</th>
+                <th class="py-3 px-4 text-right no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="watchlist-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DATA TIKET GAMAS (CRUD) ==================== -->
+    <section id="view-tickets" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4 no-print">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-xl">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="ticket-search" oninput="onTicketFilterChange()" placeholder="Cari INCIDENT, Summary (ODC/ODP/Feeder), STO, Ticket Preman, atau Node-B..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500 transition" />
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="openTicketModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm shadow-rose-600/20 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Tambah Tiket (New)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100">
+          <select id="tbl-filter-sa" onchange="onTicketFilterChange()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+            <option value="ALL">Semua Service Area (SA)</option>
+          </select>
+
+          <select id="tbl-filter-kategori" onchange="onTicketFilterChange()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+            <option value="ALL">Semua Kategori</option>
+            <option value="DISTRIBUSI">DISTRIBUSI</option>
+            <option value="FEEDER">FEEDER</option>
+            <option value="GPON">GPON</option>
+          </select>
+
+          <select id="tbl-filter-status" onchange="onTicketFilterChange()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+            <option value="ALL">Semua Status Tiket</option>
+            <option value="CLOSED">CLOSED</option>
+            <option value="OPEN">OPEN</option>
+            <option value="CANCEL">CANCEL</option>
+          </select>
+
+          <select id="tbl-filter-keterangan" onchange="onTicketFilterChange()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+            <option value="ALL">Semua Keterangan</option>
+            <option value="PERMANEN">PERMANEN</option>
+            <option value="TEMPORER">TEMPORER</option>
+            <option value="ANOMALI">ANOMALI</option>
+            <option value="CANCEL">CANCEL</option>
+          </select>
+
+          <button onclick="resetTableFilters()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset Filter Tabel
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                <th class="py-3.5 px-3.5 whitespace-nowrap">Incident & Bulan</th>
+                <th class="py-3.5 px-3.5 whitespace-nowrap">STO / SA / Witel</th>
+                <th class="py-3.5 px-3.5 whitespace-nowrap">Kategori & Source</th>
+                <th class="py-3.5 px-3.5 min-w-[260px]">Summary Gangguan</th>
+                <th class="py-3.5 px-3.5 whitespace-nowrap">Reported & TTR</th>
+                <th class="py-3.5 px-3.5 whitespace-nowrap">Status & Ket.</th>
+                <th class="py-3.5 px-3.5 whitespace-nowrap">Kawal Preman & Node-B</th>
+                <th class="py-3.5 px-3.5 text-right whitespace-nowrap no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 no-print">
+          <div class="flex items-center gap-2">
+            <span>Tampilkan</span>
+            <select id="page-size" onchange="onPageSizeChange()" class="rounded-lg border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-800">
+              <option value="15">15</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <span>baris • Menampilkan <strong id="page-info-range">0-0</strong> dari <strong id="page-info-total">0</strong> tiket</span>
+          </div>
+
+          <div class="flex items-center gap-1.5" id="pagination-controls"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SLIDE REPORT ==================== -->
+    <section id="view-slides" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">DECK PRESENTASI</span>
+          <span class="text-xs sm:text-sm font-bold text-slate-800">Laporan Kawal Gamas Distrik Malang</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button onclick="goToSlide(0)" id="slide-pill-0" class="slide-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">1. Executive Summary</button>
+          <button onclick="goToSlide(1)" id="slide-pill-1" class="slide-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">2. Performansi SA & Tren</button>
+          <button onclick="goToSlide(2)" id="slide-pill-2" class="slide-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">3. Kawal Temporer & Preman</button>
+          <button onclick="goToSlide(3)" id="slide-pill-3" class="slide-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">4. Evaluasi TTR & Node-B</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="prevSlide()" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700" title="Slide Sebelumnya">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="slide-counter" class="text-xs font-mono font-bold text-slate-700 px-1">1 / 4</span>
+          <button onclick="nextSlide()" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700" title="Slide Berikutnya">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleFullscreenSlide()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span>Fullscreen</span>
+          </button>
+          <button onclick="printAllSlides()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print Deck PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="slide-deck-container" class="space-y-6">
+        <!-- SLIDE 1 -->
+        <div id="slide-0" class="slide-item slide-canvas bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-600 via-red-600 to-slate-900"></div>
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+            <div>
+              <div class="flex items-center gap-2 text-rose-600 font-bold text-xs uppercase tracking-widest mb-1">
+                <span>PT TELKOM INFRASTRUKTUR INDONESIA • TIF-3</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Executive Summary Kawal Gamas Distrik Malang</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1" id="slide-subtitle-0">Monitoring Gangguan Massal (Distribusi, Feeder, GPON) & Realisasi Permanenisasi</p>
+            </div>
+            <div class="text-right">
+              <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">SLIDE 01</span>
+              <p class="text-[11px] text-slate-400 mt-1" id="slide-date-0"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-5 my-auto py-4">
+            <div class="bg-slate-900 text-white rounded-2xl p-6 flex flex-col justify-between">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">Total Gangguan Massal</span>
+              <div class="my-4">
+                <div id="s1-total" class="text-5xl font-extrabold font-mono text-white">0</div>
+                <p class="text-xs text-slate-300 mt-2" id="s1-cat-breakdown">Distribusi: 0 | Feeder: 0 | GPON: 0</p>
+              </div>
+              <div class="pt-3 border-t border-slate-800 text-xs text-emerald-400 font-semibold" id="s1-closed-rate">
+                Closed Rate: 0%
+              </div>
+            </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 flex flex-col justify-between">
+              <span class="text-xs uppercase tracking-wider text-emerald-800 font-bold">Realisasi Permanen</span>
+              <div class="my-4">
+                <div id="s1-permanen" class="text-5xl font-extrabold font-mono text-emerald-700">0</div>
+                <p class="text-xs text-emerald-700 mt-2 font-semibold" id="s1-permanen-pct">0% dari total insiden</p>
+              </div>
+              <div class="pt-3 border-t border-emerald-200/70 text-xs text-emerald-800">
+                Perbaikan fisik tuntas & tervalidasi
+              </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 flex flex-col justify-between">
+              <span class="text-xs uppercase tracking-wider text-amber-800 font-bold">Outstanding Temporer</span>
+              <div class="my-4">
+                <div id="s1-temporer" class="text-5xl font-extrabold font-mono text-amber-700">0</div>
+                <p class="text-xs text-amber-800 mt-2 font-semibold" id="s1-preman-open">0 Ticket Preman OPEN</p>
+              </div>
+              <div class="pt-3 border-t border-amber-200/70 text-xs text-amber-900 font-medium">
+                Prioritas kawal CRQ / CRA / Penebangan
+              </div>
+            </div>
+
+            <div class="bg-sky-50 border border-sky-200 rounded-2xl p-6 flex flex-col justify-between">
+              <span class="text-xs uppercase tracking-wider text-sky-800 font-bold">Rata-Rata MTTR & Node-B</span>
+              <div class="my-4">
+                <div id="s1-mttr" class="text-3xl sm:text-4xl font-extrabold font-mono text-sky-900">00:00:00</div>
+                <p class="text-xs text-sky-700 mt-2 font-semibold" id="s1-compliance">SLA &le; 4 Jam: 0%</p>
+              </div>
+              <div class="pt-3 border-t border-sky-200/70 text-xs text-rose-700 font-bold" id="s1-nodeb">
+                Total Impact: 0 Site Node-B
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 font-bold text-xs">KEY</div>
+              <p class="text-xs sm:text-sm text-slate-700 font-medium" id="s1-takeaway">
+                Memuat ringkasan eksekutif performa penanganan Gamas Distrik Malang...
+              </p>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400 shrink-0">TIF-3 • DISTRIK MALANG</span>
+          </div>
+        </div>
+
+        <!-- SLIDE 2 -->
+        <div id="slide-1" class="slide-item hidden slide-canvas bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-slate-900 via-rose-600 to-amber-500"></div>
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-rose-600 font-bold text-xs uppercase tracking-widest">DISTRIBUSI WILAYAH & KATEGORI</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Performansi Gamas per Service Area (SA)</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">SLIDE 02</span>
+          </div>
+
+          <div class="my-auto py-4 overflow-x-auto">
+            <table class="w-full text-left border-collapse border border-slate-200 rounded-xl overflow-hidden text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                  <th class="py-3 px-4">Service Area (SA)</th>
+                  <th class="py-3 px-4">Witel</th>
+                  <th class="py-3 px-3 text-center">Total</th>
+                  <th class="py-3 px-3 text-center">Distribusi</th>
+                  <th class="py-3 px-3 text-center">Feeder</th>
+                  <th class="py-3 px-3 text-center">GPON</th>
+                  <th class="py-3 px-3 text-center bg-emerald-900/60">Permanen</th>
+                  <th class="py-3 px-3 text-center bg-amber-900/60">Temporer</th>
+                  <th class="py-3 px-3 text-center">Anomali/Cancel</th>
+                  <th class="py-3 px-4 text-right">Avg TTR</th>
+                </tr>
+              </thead>
+              <tbody id="s2-sa-tbody" class="divide-y divide-slate-200 font-medium"></tbody>
+            </table>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+            <span>Cakupan Witel: MALANG (7 SA), BLITAR (1 SA), TULUNGAGUNG (1 SA)</span>
+            <span class="font-mono">TIF-3 • DISTRIK MALANG</span>
+          </div>
+        </div>
+
+        <!-- SLIDE 3 -->
+        <div id="slide-2" class="slide-item hidden slide-canvas bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-500 via-orange-600 to-rose-600"></div>
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-amber-600 font-bold text-xs uppercase tracking-widest">ACTION PLAN & KAWAL FISIK</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Daftar Kawal Tiket TEMPORER & Preman OPEN</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-amber-600 text-white text-xs font-bold">SLIDE 03</span>
+          </div>
+
+          <div class="my-auto py-3 overflow-x-auto">
+            <table class="w-full text-left border-collapse border border-slate-200 text-xs">
+              <thead>
+                <tr class="bg-amber-950 text-white uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Incident</th>
+                  <th class="py-2.5 px-3">STO / SA</th>
+                  <th class="py-2.5 px-3">Kategori</th>
+                  <th class="py-2.5 px-3">Ringkasan Lokasi / Penyebab</th>
+                  <th class="py-2.5 px-3">Ticket Preman</th>
+                  <th class="py-2.5 px-3">Plan Permanenisasi</th>
+                  <th class="py-2.5 px-3">Impact Node-B</th>
+                </tr>
+              </thead>
+              <tbody id="s3-temporer-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+            <span id="s3-footer-note">Menampilkan maksimal 8 tiket temporer prioritas teratas</span>
+            <span class="font-mono">TIF-3 • DISTRIK MALANG</span>
+          </div>
+        </div>
+
+        <!-- SLIDE 4 -->
+        <div id="slide-3" class="slide-item hidden slide-canvas bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-700 via-slate-900 to-sky-600"></div>
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-rose-600 font-bold text-xs uppercase tracking-widest">HIGHLIGHT DURASI & MOBILE SITE</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Evaluasi TTR Tertinggi & Impact Node-B</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">SLIDE 04</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 my-auto py-4">
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
+              <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <i data-lucide="timer" class="w-4 h-4 text-rose-600"></i>
+                <span>Top 5 Durasi TTR Terlama</span>
+              </h3>
+              <div id="s4-top-ttr" class="space-y-2.5 text-xs"></div>
+            </div>
+
+            <div class="border border-slate-200 rounded-2xl p-4 bg-rose-50/30">
+              <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <i data-lucide="radio-tower" class="w-4 h-4 text-rose-600"></i>
+                <span>Gangguan Berdampak Site Node-B (Mitratel / TSEL)</span>
+              </h3>
+              <div id="s4-nodeb-list" class="space-y-2.5 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+            <span>Fokus Perbaikan: Eskalasi Izin Penebangan, Koordinasi PU/PLN, & Percepatan CRQ</span>
+            <span class="font-mono">TIF-3 • DISTRIK MALANG</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: CLOUD SYNC GOOGLE SHEETS ==================== -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-600 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Sinkronisasi Cloud Google Sheets</h3>
+            <p class="text-[11px] text-slate-400">Hubungkan aplikasi GitHub Pages ke database Google Sheets</p>
+          </div>
+        </div>
+        <button onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Google Apps Script Web App URL (/exec)</label>
+          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Tips: Tempelkan juga URL ini ke konstanta <code class="bg-slate-100 px-1 rounded">DEFAULT_GAS_URL</code> di dalam <code class="bg-slate-100 px-1 rounded">index.html</code> agar seluruh tim otomatis terhubung tanpa setting ulang.</p>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <span class="font-bold text-slate-800 block">Auto-Sync Real-Time</span>
+            <span class="text-[11px] text-slate-500">Otomatis menarik data saat dibuka & mengirim saat New/Edit/Delete</span>
+          </div>
+          <input type="checkbox" id="gas-autosync-check" checked class="w-4 h-4 accent-rose-600 rounded" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+          <button onclick="saveAndTestGasUrl()" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Simpan & Tes</span>
+          </button>
+          <button onclick="syncPullFromGSheet(true)" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+            <span>Pull (GSheet &rarr; Web)</span>
+          </button>
+          <button onclick="syncPushAllToGSheet()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span>Push (Web &rarr; GSheet)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREATE / EDIT TICKET ==================== -->
+  <div id="ticket-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center">
+            <i data-lucide="file-plus-2" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 id="modal-title" class="text-base font-bold">Tambah Tiket Gamas Baru</h3>
+            <p class="text-[11px] text-slate-400">Sesuai struktur master tabel DETAIL TICKET GAMAS Distrik Malang</p>
+          </div>
+        </div>
+        <button onclick="closeTicketModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="ticket-form" onsubmit="saveTicketForm(event)" class="p-6 overflow-y-auto space-y-6 text-xs">
+        <input type="hidden" id="form-id" />
+
+        <div class="space-y-4">
+          <div class="flex items-center gap-2 pb-2 border-b border-slate-200">
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[11px]">BAGIAN A</span>
+            <h4 class="text-sm font-bold text-slate-900">Data Utama Gangguan & Lokasi</h4>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">INCIDENT <span class="text-rose-600">*</span></label>
+              <input type="text" id="f-incident" required placeholder="Contoh: INC55486464" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">WORKZONE (STO) <span class="text-rose-600">*</span></label>
+              <select id="f-workzone" required onchange="onWorkzoneSelect()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="">-- Pilih STO --</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">SERVICE AREA (SA)</label>
+              <input type="text" id="f-sa" readonly placeholder="Otomatis dari STO" class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 font-bold text-slate-700" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">WITEL</label>
+              <input type="text" id="f-witel" readonly placeholder="Otomatis dari STO" class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 font-bold text-slate-700" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">KATEGORI <span class="text-rose-600">*</span></label>
+              <select id="f-kategori" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="DISTRIBUSI">DISTRIBUSI</option>
+                <option value="FEEDER">FEEDER</option>
+                <option value="GPON">GPON</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">SOURCE (STATUS.1)</label>
+              <select id="f-source" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="PROACTIVE">PROACTIVE</option>
+                <option value="METRO">METRO</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">STATUS TIKET <span class="text-rose-600">*</span></label>
+              <select id="f-status" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="CLOSED">CLOSED</option>
+                <option value="OPEN">OPEN</option>
+                <option value="CANCEL">CANCEL</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">BULAN LAPOR</label>
+              <select id="f-bulan" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="JANUARI">JANUARI</option>
+                <option value="FEBRUARI">FEBRUARI</option>
+                <option value="MARET">MARET</option>
+                <option value="APRIL">APRIL</option>
+                <option value="MEI">MEI</option>
+                <option value="JUNI">JUNI</option>
+                <option value="JULI">JULI</option>
+                <option value="AGUSTUS">AGUSTUS</option>
+                <option value="SEPTEMBER">SEPTEMBER</option>
+                <option value="OKTOBER">OKTOBER</option>
+                <option value="NOVEMBER">NOVEMBER</option>
+                <option value="DESEMBER">DESEMBER</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">REPORTED DATE <span class="text-rose-600">*</span></label>
+              <input type="datetime-local" id="f-reported" required onchange="autoCalculateTTRAndMonth()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">CLOSED DATE</label>
+              <input type="datetime-local" id="f-closed" onchange="autoCalculateTTRAndMonth()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">TTR (HH:MM:SS)</label>
+              <input type="text" id="f-ttr" placeholder="00:00:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <span class="text-[10px] text-slate-400">Otomatis dihitung, dapat diubah manual</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">SUMMARY GANGGUAN <span class="text-rose-600">*</span></label>
+            <textarea id="f-summary" rows="3" required placeholder="Contoh: SQM GAMAS DIST ODC-MLG-FBF / D08 | Penyebab: Kabel putus terkena pohon tumbang | PIC: Teknis A | Ibooster: OK" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex items-center gap-2 pb-2 border-b border-slate-200">
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[11px]">BAGIAN B</span>
+            <h4 class="text-sm font-bold text-slate-900">Kawal Permanenisasi (Preman) & Impact Node-B</h4>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">KETERANGAN <span class="text-rose-600">*</span></label>
+              <select id="f-keterangan" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="PERMANEN">PERMANEN</option>
+                <option value="TEMPORER">TEMPORER</option>
+                <option value="ANOMALI">ANOMALI</option>
+                <option value="CANCEL">CANCEL</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">TICKET PREMAN</label>
+              <input type="text" id="f-ticket-preman" placeholder="Contoh: INC53961615" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">STATUS PREMAN (STATUS.2)</label>
+              <select id="f-status-preman" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="">-- Kosong / N/A --</option>
+                <option value="OPEN">OPEN</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">TYPE GAMAS</label>
+              <select id="f-type-gamas" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="">-- Kosong / Reguler --</option>
+                <option value="NODEB">NODEB</option>
+                <option value="MTC">MTC</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">IMPACT NODE-B</label>
+              <input type="text" id="f-impact-nodeb" placeholder="Contoh: BTU053, MLG044" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">PLAN PERMANENISASI</label>
+              <input type="text" id="f-plan-permanen" placeholder="Contoh: CRQ / MENUNGGU PENEBANGAN" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">PERMANEN DATE / REALISASI</label>
+              <input type="text" id="f-permanen-date" placeholder="Contoh: 2026-02-15 atau usulan opex 2026" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeTicketModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">
+            Batal
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm transition flex items-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan Tiket Gamas</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VIEW DETAIL TICKET ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-rose-400">DETAIL INSPEKSI TIKET</span>
+          <h3 id="detail-incident-title" class="text-lg font-extrabold font-mono">INC00000000</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="p-6 space-y-4 text-xs max-h-[80vh] overflow-y-auto"></div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button id="detail-edit-btn" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800">Edit Tiket Ini</button>
+        <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-xs hover:bg-white">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi Tindakan</h4>
+          <p id="confirm-message" class="text-xs text-slate-600 mt-0.5">Apakah Anda yakin melanjutkan tindakan ini?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Batal</button>
+        <button id="confirm-execute-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 0. KONFIGURASI GOOGLE SHEETS API ====================
+    // Tempelkan URL Web App Google Apps Script (/exec) Anda di bawah ini agar tim otomatis terhubung:
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw6Z30gWljAfYCGOB3N-EA_ZjJeLEJ9Z5pprB6UyqMtPyVdgLa56VHipnKj0z22M43wQQ/exec";
+    const GAS_URL_KEY = 'kawal_gamas_gas_url_v1';
+    const GAS_AUTO_KEY = 'kawal_gamas_gas_auto_v1';
+
+    function getGasUrl() {
+      return (localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || '').trim();
+    }
+
+    function isAutoSyncEnabled() {
+      const val = localStorage.getItem(GAS_AUTO_KEY);
+      return val === null ? true : val === 'true';
+    }
+
+    function updateCloudBadge(status = 'idle') {
+      const url = getGasUrl();
+      const btn = document.getElementById('cloud-status-btn');
+      const lbl = document.getElementById('cloud-status-label');
+      const quickBtn = document.getElementById('btn-quick-sync');
+
+      if (!url) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-semibold transition';
+        lbl.textContent = 'Mode Lokal';
+        quickBtn.classList.add('hidden');
+        return;
+      }
+
+      quickBtn.classList.remove('hidden');
+      if (status === 'syncing') {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-900/60 text-sky-300 border border-sky-500/50 text-xs font-semibold transition';
+        lbl.textContent = 'Menyinkronkan...';
+      } else if (status === 'error') {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-900/60 text-rose-300 border border-rose-500/50 text-xs font-semibold transition';
+        lbl.textContent = 'Gagal Sync';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-900/50 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition';
+        lbl.textContent = 'GSheet Online';
+      }
+    }
+
+    function openSyncModal() {
+      document.getElementById('gas-url-input').value = getGasUrl();
+      document.getElementById('gas-autosync-check').checked = isAutoSyncEnabled();
+      document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').classList.add('hidden');
+    }
+
+    async function saveAndTestGasUrl() {
+      const url = document.getElementById('gas-url-input').value.trim();
+      const auto = document.getElementById('gas-autosync-check').checked;
+      localStorage.setItem(GAS_URL_KEY, url);
+      localStorage.setItem(GAS_AUTO_KEY, String(auto));
+
+      if (!url) {
+        updateCloudBadge('idle');
+        showToast('URL dikosongkan. Kembali ke Mode Lokal.', 'info');
+        return;
+      }
+      await syncPullFromGSheet(true);
+    }
+
+    async function callGasApi(payload) {
+      const url = getGasUrl();
+      if (!url) return null;
+
+      updateCloudBadge('syncing');
+      try {
+        // Gunakan text/plain agar terhindar dari preflight CORS OPTIONS di Google Apps Script
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          updateCloudBadge('online');
+          return json;
+        } else {
+          throw new Error(json.message || 'Server error');
+        }
+      } catch (err) {
+        console.error('GAS Sync Error:', err);
+        updateCloudBadge('error');
+        throw err;
+      }
+    }
+
+    async function syncPullFromGSheet(notify = false) {
+      const url = getGasUrl();
+      if (!url) return;
+      try {
+        const res = await callGasApi({ action: 'getAll' });
+        if (res && Array.isArray(res.data)) {
+          if (res.data.length > 0) {
+            ticketsData = res.data;
+            saveDataToStorage();
+            renderAll();
+          }
+          if (notify) showToast(`Sinkron berhasil! Memuat ${res.data.length} tiket dari Google Sheets.`, 'success');
+        }
+      } catch (err) {
+        if (notify) showToast('Gagal terhubung ke Google Sheets. Pastikan Deploy = Anyone.', 'error');
+      }
+    }
+
+    async function syncPushAllToGSheet() {
+      const url = getGasUrl();
+      if (!url) {
+        showToast('Isi terlebih dahulu URL Web App Google Apps Script.', 'error');
+        return;
+      }
+      try {
+        const res = await callGasApi({ action: 'syncAll', records: ticketsData });
+        if (res) {
+          showToast(`Berhasil mengirim ${res.count} tiket ke Google Sheets!`, 'success');
+        }
+      } catch (err) {
+        showToast('Gagal mengirim data ke Google Sheets.', 'error');
+      }
+    }
+
+    // ==================== 1. MASTER DATA STO -> { SA, WITEL } ====================
+    const MASTER_STO = {
+      APG: { sa: 'TUREN', witel: 'MALANG' }, BNR: { sa: 'TUREN', witel: 'MALANG' },
+      DPT: { sa: 'TUREN', witel: 'MALANG' }, GDI: { sa: 'TUREN', witel: 'MALANG' },
+      SBM: { sa: 'TUREN', witel: 'MALANG' }, TUR: { sa: 'TUREN', witel: 'MALANG' },
+      BLB: { sa: 'BLIMBING', witel: 'MALANG' },
+      BRG: { sa: 'MALANG', witel: 'MALANG' }, MLG: { sa: 'MALANG', witel: 'MALANG' },
+      SWJ: { sa: 'MALANG', witel: 'MALANG' },
+      BTU: { sa: 'BATU', witel: 'MALANG' }, KPO: { sa: 'BATU', witel: 'MALANG' },
+      NTG: { sa: 'BATU', witel: 'MALANG' },
+      DNO: { sa: 'KEPANJEN', witel: 'MALANG' }, GDG: { sa: 'KEPANJEN', witel: 'MALANG' },
+      GKW: { sa: 'KEPANJEN', witel: 'MALANG' }, KEP: { sa: 'KEPANJEN', witel: 'MALANG' },
+      PGK: { sa: 'KEPANJEN', witel: 'MALANG' }, SBP: { sa: 'KEPANJEN', witel: 'MALANG' },
+      KLJ: { sa: 'KLOJEN', witel: 'MALANG' },
+      LWG: { sa: 'SINGOSARI', witel: 'MALANG' }, PKS: { sa: 'SINGOSARI', witel: 'MALANG' },
+      SGS: { sa: 'SINGOSARI', witel: 'MALANG' }, TMP: { sa: 'SINGOSARI', witel: 'MALANG' },
+      BLR: { sa: 'BLITAR', witel: 'BLITAR' }, SNT: { sa: 'BLITAR', witel: 'BLITAR' },
+      PAN: { sa: 'BLITAR', witel: 'BLITAR' }, WGI: { sa: 'BLITAR', witel: 'BLITAR' },
+      LDY: { sa: 'BLITAR', witel: 'BLITAR' }, KBN: { sa: 'BLITAR', witel: 'BLITAR' },
+      BNU: { sa: 'BLITAR', witel: 'BLITAR' },
+      NGU: { sa: 'TULUNGAGUNG', witel: 'TULUNGAGUNG' }, KWR: { sa: 'TULUNGAGUNG', witel: 'TULUNGAGUNG' },
+      CAT: { sa: 'TULUNGAGUNG', witel: 'TULUNGAGUNG' }, TUL: { sa: 'TULUNGAGUNG', witel: 'TULUNGAGUNG' }
+    };
+
+    const MONTHS_ID = [
+      'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
+      'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
+    ];
+
+    const STORAGE_KEY = 'kawal_gamas_tif3_malang_v1';
+
+    // ==================== 2. INITIAL SAMPLE DATA ====================
+    const SAMPLE_DATA = [
+      {
+        id: 'sample-1', incident: 'INC55486464',
+        summary: 'SQM GAMAS DIST ODC-MLG-FBF / D08 | Kabel distribusi 24C putus terkena ranting pohon tumbang Jl. Soekarno Hatta | PIC: Wawan | Ibooster: Validated',
+        reportedDate: '2026-01-04T08:15', ttr: '02:45:00', status: 'CLOSED', closedDate: '2026-01-04T11:00',
+        workzone: 'MLG', witel: 'MALANG', sa: 'MALANG', kategori: 'DISTRIBUSI', mount: 1, bulan: 'JANUARI',
+        source: 'PROACTIVE', keterangan: 'PERMANEN', ticketPreman: '', statusPreman: '', impactNodeB: '',
+        planPermanenisasi: 'SELESAI PENYAMBUNGAN PERMANEN', permanenDate: '2026-01-04', typeGamas: '', bulanTiket: '2026-01-01'
+      },
+      {
+        id: 'sample-2', incident: 'INC55491022',
+        summary: 'GAMAS FEEDER FE-BTU-02 CORE 13-24 | Kabel udara terkena dump truck proyek pelebaran jalan Raya Punten | PIC: Rudi | Ibooster: Clear',
+        reportedDate: '2026-01-09T13:20', ttr: '04:10:00', status: 'CLOSED', closedDate: '2026-01-09T17:30',
+        workzone: 'BTU', witel: 'MALANG', sa: 'BATU', kategori: 'FEEDER', mount: 1, bulan: 'JANUARI',
+        source: 'PROACTIVE', keterangan: 'TEMPORER', ticketPreman: 'INC53961615', statusPreman: 'OPEN', impactNodeB: 'BTU053,BTU019',
+        planPermanenisasi: 'PLAN CRA CRQ REKONFIGURASI KU', permanenDate: 'usulan opex 2026', typeGamas: 'NODEB', bulanTiket: '2026-01-01'
+      }
+    ];
+
+    let ticketsData = [];
+    let currentTab = 'dashboard';
+    let currentPage = 1;
+    let pageSize = 15;
+    let currentSlideIndex = 0;
+    let pendingConfirmCallback = null;
+    let charts = { monthlyCategory: null, keterangan: null, saVolume: null, saTtr: null };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      loadDataFromStorage();
+      populateMasterDropdowns();
+      renderAll();
+      updateCloudBadge('idle');
+      lucide.createIcons();
+
+      if (getGasUrl() && isAutoSyncEnabled()) {
+        await syncPullFromGSheet(false);
+      }
+
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('data-menu-wrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+          document.getElementById('data-menu-dropdown').classList.add('hidden');
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (currentTab === 'slides' && document.getElementById('ticket-modal').classList.contains('hidden')) {
+          if (e.key === 'ArrowRight') nextSlide();
+          if (e.key === 'ArrowLeft') prevSlide();
+        }
+      });
+    });
+
+    function loadDataFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { ticketsData = JSON.parse(saved); } catch (err) { ticketsData = [...SAMPLE_DATA]; saveDataToStorage(); }
+      } else {
+        ticketsData = [...SAMPLE_DATA];
+        saveDataToStorage();
+      }
+      updateNavBadge();
+    }
+
+    function saveDataToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ticketsData));
+      updateNavBadge();
+    }
+
+    function updateNavBadge() {
+      document.getElementById('nav-ticket-count').textContent = ticketsData.length;
+    }
+
+    function populateMasterDropdowns() {
+      const wzSelect = document.getElementById('f-workzone');
+      const sortedSTOs = Object.keys(MASTER_STO).sort();
+      wzSelect.innerHTML = '<option value="">-- Pilih STO --</option>' + 
+        sortedSTOs.map(sto => `<option value="${sto}">${sto} (${MASTER_STO[sto].sa} - ${MASTER_STO[sto].witel})</option>`).join('');
+
+      const uniqueSAs = [...new Set(Object.values(MASTER_STO).map(v => v.sa))].sort();
+      const saOptions = '<option value="ALL">Semua Service Area (SA)</option>' +
+        uniqueSAs.map(sa => `<option value="${sa}">${sa}</option>`).join('');
+      document.getElementById('dash-filter-sa').innerHTML = saOptions;
+      document.getElementById('tbl-filter-sa').innerHTML = saOptions;
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderTicketsTable();
+      renderSlides();
+      lucide.createIcons();
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['dashboard', 'tickets', 'slides'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.classList.remove('bg-rose-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
+      activeBtn.classList.add('bg-rose-600', 'text-white', 'shadow-sm');
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'tickets') renderTicketsTable();
+      if (tabName === 'slides') renderSlides();
+      lucide.createIcons();
+    }
+
+    function toggleDataMenu() { document.getElementById('data-menu-dropdown').classList.toggle('hidden'); }
+
+    function goToTemporerTickets() {
+      document.getElementById('tbl-filter-keterangan').value = 'TEMPORER';
+      currentPage = 1;
+      switchTab('tickets');
+    }
+
+    function parseTTRToSeconds(ttrStr) {
+      if (!ttrStr) return 0;
+      const str = String(ttrStr).trim();
+      const parts = str.split(':').map(Number);
+      if (parts.length === 3 && !parts.some(isNaN)) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2 && !parts.some(isNaN)) return parts[0] * 3600 + parts[1] * 60;
+      const num = parseFloat(str);
+      if (!isNaN(num)) {
+        if (num > 0 && num < 1) return Math.round(num * 86400);
+        return Math.round(num * 3600);
+      }
+      return 0;
+    }
+
+    function formatSecondsToHHMMSS(totalSec) {
+      if (!totalSec || totalSec <= 0) return '00:00:00';
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = Math.floor(totalSec % 60);
+      return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function countNodeBSites(impactStr) {
+      if (!impactStr) return 0;
+      const cleaned = String(impactStr).trim();
+      if (!cleaned || cleaned === '-' || cleaned.toLowerCase() === 'none') return 0;
+      return cleaned.split(/[,;/\s]+/).filter(s => s.trim().length >= 3).length;
+    }
+
+    function normalizeDateTimeLocal(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${val.getFullYear()}-${pad(val.getMonth()+1)}-${pad(val.getDate())}T${pad(val.getHours())}:${pad(val.getMinutes())}`;
+      }
+      const s = String(val).trim();
+      if (!s) return '';
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s.slice(0, 16);
+      if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) return s.replace(/\s+/, 'T').slice(0, 16);
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (dmy) {
+        const [, d, m, y, hh = '00', mm = '00'] = dmy;
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}T${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`;
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed)) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${parsed.getFullYear()}-${pad(parsed.getMonth()+1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+      }
+      return '';
+    }
+
+    function formatDisplayDate(dtStr) { return dtStr ? dtStr.replace('T', ' ') : '-'; }
+
+    function onDashWitelChange() {
+      const witel = document.getElementById('dash-filter-witel').value;
+      const dashSa = document.getElementById('dash-filter-sa');
+      let sas = Object.values(MASTER_STO);
+      if (witel !== 'ALL') sas = sas.filter(item => item.witel === witel);
+      const uniqueSAs = [...new Set(sas.map(v => v.sa))].sort();
+      dashSa.innerHTML = '<option value="ALL">Semua SA</option>' + uniqueSAs.map(sa => `<option value="${sa}">${sa}</option>`).join('');
+      renderDashboard();
+    }
+
+    function resetDashFilters() {
+      document.getElementById('dash-filter-witel').value = 'ALL';
+      onDashWitelChange();
+      document.getElementById('dash-filter-kategori').value = 'ALL';
+      document.getElementById('dash-filter-bulan').value = 'ALL';
+      document.getElementById('dash-filter-keterangan').value = 'ALL';
+      renderDashboard();
+    }
+
+    function getDashboardFilteredData() {
+      const witel = document.getElementById('dash-filter-witel').value;
+      const sa = document.getElementById('dash-filter-sa').value;
+      const kategori = document.getElementById('dash-filter-kategori').value;
+      const bulan = document.getElementById('dash-filter-bulan').value;
+      const keterangan = document.getElementById('dash-filter-keterangan').value;
+
+      return ticketsData.filter(t => {
+        if (witel !== 'ALL' && (t.witel || '').toUpperCase() !== witel) return false;
+        if (sa !== 'ALL' && (t.sa || '').toUpperCase() !== sa) return false;
+        if (kategori !== 'ALL' && (t.kategori || '').toUpperCase() !== kategori) return false;
+        if (bulan !== 'ALL' && (t.bulan || '').toUpperCase() !== bulan) return false;
+        if (keterangan !== 'ALL' && (t.keterangan || '').toUpperCase() !== keterangan) return false;
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      const data = getDashboardFilteredData();
+      const total = data.length;
+      const closedCount = data.filter(d => (d.status || '').toUpperCase() === 'CLOSED').length;
+      const openCount = data.filter(d => (d.status || '').toUpperCase() === 'OPEN').length;
+      const permanenCount = data.filter(d => (d.keterangan || '').toUpperCase() === 'PERMANEN').length;
+      const permanenPct = total > 0 ? ((permanenCount / total) * 100).toFixed(1) : '0.0';
+      const temporerList = data.filter(d => (d.keterangan || '').toUpperCase() === 'TEMPORER');
+      const premanOpenCount = data.filter(d => (d.statusPreman || '').toUpperCase() === 'OPEN').length;
+
+      const validTTRRecords = data.filter(d => parseTTRToSeconds(d.ttr) > 0 && (d.status || '').toUpperCase() !== 'CANCEL');
+      const totalTTRSec = validTTRRecords.reduce((acc, d) => acc + parseTTRToSeconds(d.ttr), 0);
+      const avgTTRSec = validTTRRecords.length > 0 ? Math.round(totalTTRSec / validTTRRecords.length) : 0;
+      const compliantCount = validTTRRecords.filter(d => parseTTRToSeconds(d.ttr) <= 4 * 3600).length;
+      const compliancePct = validTTRRecords.length > 0 ? ((compliantCount / validTTRRecords.length) * 100).toFixed(1) : '0.0';
+
+      let totalNodeBSites = 0;
+      let nodeBTicketCount = 0;
+      data.forEach(d => {
+        const sites = countNodeBSites(d.impactNodeB);
+        totalNodeBSites += sites;
+        if (sites > 0 || (d.typeGamas || '').toUpperCase() === 'NODEB') nodeBTicketCount++;
+      });
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-total-sub').innerHTML = `
+        <span class="inline-flex items-center gap-1 text-emerald-600 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${closedCount} Closed</span>
+        <span>•</span>
+        <span class="inline-flex items-center gap-1 text-rose-600 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> ${openCount} Open</span>
+      `;
+      document.getElementById('kpi-permanen').textContent = permanenCount;
+      document.getElementById('kpi-permanen-pct').textContent = `${permanenPct}%`;
+      document.getElementById('kpi-temporer').textContent = temporerList.length;
+      document.getElementById('kpi-preman-open').textContent = `${premanOpenCount} Ticket Preman berstatus OPEN`;
+      document.getElementById('kpi-mttr').textContent = formatSecondsToHHMMSS(avgTTRSec);
+      document.getElementById('kpi-compliance').textContent = `${compliancePct}%`;
+      document.getElementById('kpi-nodeb').textContent = totalNodeBSites;
+      document.getElementById('kpi-nodeb-tickets').textContent = `Dari ${nodeBTicketCount} tiket berdampak Node-B`;
+
+      renderCharts(data);
+      renderWatchlist(data);
+    }
+
+    function renderCharts(data) {
+      const activeMonths = MONTHS_ID.filter(m => data.some(d => (d.bulan || '').toUpperCase() === m));
+      const labelsMonth = activeMonths.length > 0 ? activeMonths : ['JANUARI', 'FEBRUARI', 'MARET'];
+
+      const distSeries = labelsMonth.map(m => data.filter(d => d.bulan === m && d.kategori === 'DISTRIBUSI').length);
+      const feedSeries = labelsMonth.map(m => data.filter(d => d.bulan === m && d.kategori === 'FEEDER').length);
+      const gponSeries = labelsMonth.map(m => data.filter(d => d.bulan === m && d.kategori === 'GPON').length);
+
+      if (charts.monthlyCategory) charts.monthlyCategory.destroy();
+      charts.monthlyCategory = new Chart(document.getElementById('chart-monthly-category'), {
+        type: 'bar',
+        data: {
+          labels: labelsMonth,
+          datasets: [
+            { label: 'DISTRIBUSI', data: distSeries, backgroundColor: '#E11D48', borderRadius: 4 },
+            { label: 'FEEDER', data: feedSeries, backgroundColor: '#0F172A', borderRadius: 4 },
+            { label: 'GPON', data: gponSeries, backgroundColor: '#F59E0B', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+
+      const ketLabels = ['PERMANEN', 'TEMPORER', 'ANOMALI', 'CANCEL'];
+      const ketColors = ['#10B981', '#F59E0B', '#6366F1', '#94A3B8'];
+      const ketCounts = ketLabels.map(k => data.filter(d => (d.keterangan || '').toUpperCase() === k).length);
+
+      if (charts.keterangan) charts.keterangan.destroy();
+      charts.keterangan = new Chart(document.getElementById('chart-keterangan'), {
+        type: 'doughnut',
+        data: { labels: ketLabels, datasets: [{ data: ketCounts, backgroundColor: ketColors, borderWidth: 2, borderColor: '#FFFFFF' }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById('keterangan-legend').innerHTML = ketLabels.map((lbl, idx) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
+          <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full" style="background:${ketColors[idx]}"></span>${lbl}</span>
+          <span class="font-mono font-bold text-slate-900">${ketCounts[idx]}</span>
+        </div>
+      `).join('');
+
+      const allSAs = [...new Set(Object.values(MASTER_STO).map(v => v.sa))].sort();
+      const saCounts = allSAs.map(sa => data.filter(d => (d.sa || '').toUpperCase() === sa).length);
+
+      if (charts.saVolume) charts.saVolume.destroy();
+      charts.saVolume = new Chart(document.getElementById('chart-sa-volume'), {
+        type: 'bar',
+        data: { labels: allSAs, datasets: [{ label: 'Jumlah Tiket', data: saCounts, backgroundColor: '#E11D48', borderRadius: 6 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } }
+      });
+
+      const saAvgTTRHours = allSAs.map(sa => {
+        const recs = data.filter(d => (d.sa || '').toUpperCase() === sa && parseTTRToSeconds(d.ttr) > 0 && d.status !== 'CANCEL');
+        if (recs.length === 0) return 0;
+        const avgSec = recs.reduce((sum, r) => sum + parseTTRToSeconds(r.ttr), 0) / recs.length;
+        return Number((avgSec / 3600).toFixed(2));
+      });
+
+      if (charts.saTtr) charts.saTtr.destroy();
+      charts.saTtr = new Chart(document.getElementById('chart-sa-ttr'), {
+        type: 'bar',
+        data: { labels: allSAs, datasets: [{ label: 'Rata-rata TTR (Jam)', data: saAvgTTRHours, backgroundColor: saAvgTTRHours.map(h => h > 4 ? '#E11D48' : '#0284C7'), borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { display: true, text: 'Jam' } } } }
+      });
+    }
+
+    function renderWatchlist(data) {
+      const tbody = document.getElementById('watchlist-tbody');
+      const watchItems = data.filter(d => (d.keterangan || '').toUpperCase() === 'TEMPORER' || (d.statusPreman || '').toUpperCase() === 'OPEN');
+
+      if (watchItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-500">Tidak ada tiket TEMPORER atau Preman OPEN pada filter saat ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = watchItems.slice(0, 10).map(item => `
+        <tr class="hover:bg-amber-50/40 transition">
+          <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
+            <div>${escapeHtml(item.incident)}</div>
+            <div class="text-[10px] font-sans font-normal text-slate-500">${escapeHtml(item.bulan)} • ${escapeHtml(item.status)}</div>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap"><span class="font-bold text-slate-800">${escapeHtml(item.workzone)}</span> • <span class="text-slate-600">${escapeHtml(item.sa)}</span></td>
+          <td class="py-3 px-4 whitespace-nowrap">${renderCategoryBadge(item.kategori)}</td>
+          <td class="py-3 px-4 max-w-xs truncate text-slate-700" title="${escapeHtml(item.summary)}">${escapeHtml(item.summary)}</td>
+          <td class="py-3 px-4 whitespace-nowrap font-mono">
+            ${item.ticketPreman ? `<span class="font-semibold text-slate-800">${escapeHtml(item.ticketPreman)}</span>` : '<span class="text-slate-400">-</span>'}
+            ${item.statusPreman ? `<span class="ml-1 px-1.5 py-0.5 text-[10px] rounded font-sans font-bold ${item.statusPreman === 'OPEN' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(item.statusPreman)}</span>` : ''}
+          </td>
+          <td class="py-3 px-4 text-slate-700 font-medium">${item.planPermanenisasi ? escapeHtml(item.planPermanenisasi) : '<span class="text-amber-600 italic">Belum ada plan</span>'}</td>
+          <td class="py-3 px-4 font-mono text-rose-600 font-semibold whitespace-nowrap">${item.impactNodeB ? escapeHtml(item.impactNodeB) : '-'}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap no-print">
+            <button onclick="openTicketModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition">Update Kawal</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function onTicketFilterChange() { currentPage = 1; renderTicketsTable(); }
+    function onPageSizeChange() { pageSize = parseInt(document.getElementById('page-size').value, 10) || 15; currentPage = 1; renderTicketsTable(); }
+
+    function resetTableFilters() {
+      document.getElementById('ticket-search').value = '';
+      document.getElementById('tbl-filter-sa').value = 'ALL';
+      document.getElementById('tbl-filter-kategori').value = 'ALL';
+      document.getElementById('tbl-filter-status').value = 'ALL';
+      document.getElementById('tbl-filter-keterangan').value = 'ALL';
+      currentPage = 1;
+      renderTicketsTable();
+    }
+
+    function getTableFilteredData() {
+      const q = document.getElementById('ticket-search').value.trim().toLowerCase();
+      const sa = document.getElementById('tbl-filter-sa').value;
+      const kategori = document.getElementById('tbl-filter-kategori').value;
+      const status = document.getElementById('tbl-filter-status').value;
+      const keterangan = document.getElementById('tbl-filter-keterangan').value;
+
+      return ticketsData.filter(t => {
+        if (sa !== 'ALL' && (t.sa || '').toUpperCase() !== sa) return false;
+        if (kategori !== 'ALL' && (t.kategori || '').toUpperCase() !== kategori) return false;
+        if (status !== 'ALL' && (t.status || '').toUpperCase() !== status) return false;
+        if (keterangan !== 'ALL' && (t.keterangan || '').toUpperCase() !== keterangan) return false;
+        if (q) {
+          const hay = [t.incident, t.summary, t.workzone, t.sa, t.witel, t.ticketPreman, t.impactNodeB, t.planPermanenisasi, t.bulan].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderTicketsTable() {
+      const filtered = getTableFilteredData();
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, totalItems);
+      const pageItems = filtered.slice(startIdx, endIdx);
+
+      document.getElementById('page-info-range').textContent = totalItems === 0 ? '0-0' : `${startIdx + 1}-${endIdx}`;
+      document.getElementById('page-info-total').textContent = totalItems;
+
+      const tbody = document.getElementById('tickets-tbody');
+      if (pageItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-12 text-center text-slate-500">Tidak ada data tiket yang sesuai filter.</td></tr>';
+      } else {
+        tbody.innerHTML = pageItems.map(t => `
+          <tr class="hover:bg-slate-50/90 transition align-top">
+            <td class="py-3.5 px-3.5 whitespace-nowrap">
+              <div class="font-mono font-bold text-slate-900">${escapeHtml(t.incident)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.bulan)} (${t.mount || '-'})</div>
+            </td>
+            <td class="py-3.5 px-3.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-white font-mono font-bold text-[11px]">${escapeHtml(t.workzone)}</span>
+              <div class="font-semibold text-slate-800 mt-1">${escapeHtml(t.sa)}</div>
+              <div class="text-[10px] text-slate-400">WITEL ${escapeHtml(t.witel)}</div>
+            </td>
+            <td class="py-3.5 px-3.5 whitespace-nowrap">
+              ${renderCategoryBadge(t.kategori)}
+              <div class="text-[10px] font-semibold text-slate-500 mt-1">${escapeHtml(t.source || '-')}</div>
+            </td>
+            <td class="py-3.5 px-3.5 max-w-sm">
+              <p class="text-slate-700 line-clamp-2 leading-relaxed" title="${escapeHtml(t.summary)}">${escapeHtml(t.summary)}</p>
+              ${t.planPermanenisasi ? `<div class="mt-1 text-[11px] text-amber-700 font-medium truncate">Plan: ${escapeHtml(t.planPermanenisasi)}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-3.5 whitespace-nowrap font-mono">
+              <div class="text-[11px] text-slate-600">${formatDisplayDate(t.reportedDate)}</div>
+              <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${parseTTRToSeconds(t.ttr) > 14400 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-sky-50 text-sky-700'}">
+                TTR: ${escapeHtml(t.ttr || '00:00:00')}
+              </div>
+            </td>
+            <td class="py-3.5 px-3.5 whitespace-nowrap space-y-1">
+              <div>${renderStatusBadge(t.status)}</div>
+              <div>${renderKeteranganBadge(t.keterangan)}</div>
+            </td>
+            <td class="py-3.5 px-3.5 whitespace-nowrap">
+              ${t.ticketPreman ? `<div class="font-mono text-[11px] font-semibold text-slate-800">${escapeHtml(t.ticketPreman)} ${t.statusPreman ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-sans font-bold ${t.statusPreman === 'OPEN' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(t.statusPreman)}</span>` : ''}</div>` : '<div class="text-[11px] text-slate-400">Non-Preman</div>'}
+              ${t.impactNodeB ? `<div class="mt-1 font-mono text-[11px] font-bold text-rose-600">Node-B: ${escapeHtml(t.impactNodeB)}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-3.5 text-right whitespace-nowrap no-print">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openDetailModal('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-50 transition" title="Lihat Detail"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                <button onclick="openTicketModal('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition" title="Edit Tiket"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button onclick="confirmDeleteTicket('${t.id}', '${escapeHtml(t.incident)}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus Tiket"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+      renderPaginationControls(totalPages);
+      lucide.createIcons();
+    }
+
+    function renderPaginationControls(totalPages) {
+      const container = document.getElementById('pagination-controls');
+      if (totalPages <= 1) { container.innerHTML = ''; return; }
+      let html = `<button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold">Prev</button>`;
+      let startP = Math.max(1, currentPage - 2);
+      let endP = Math.min(totalPages, startP + 4);
+      if (endP - startP < 4) startP = Math.max(1, endP - 4);
+      for (let p = startP; p <= endP; p++) {
+        html += `<button onclick="changePage(${p})" class="px-2.5 py-1 rounded-lg border font-bold ${p === currentPage ? 'bg-rose-600 text-white border-rose-600' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'}">${p}</button>`;
+      }
+      html += `<button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold">Next</button>`;
+      container.innerHTML = html;
+    }
+
+    function changePage(page) { currentPage = page; renderTicketsTable(); }
+
+    function renderCategoryBadge(cat) {
+      const c = (cat || '').toUpperCase();
+      if (c === 'DISTRIBUSI') return '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold text-[11px]">DISTRIBUSI</span>';
+      if (c === 'FEEDER') return '<span class="px-2 py-0.5 rounded-md bg-slate-800 text-white font-bold text-[11px]">FEEDER</span>';
+      if (c === 'GPON') return '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold text-[11px]">GPON</span>';
+      return `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHtml(c || '-')}</span>`;
+    }
+
+    function renderStatusBadge(st) {
+      const s = (st || '').toUpperCase();
+      if (s === 'CLOSED') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">CLOSED</span>';
+      if (s === 'OPEN') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10px]">OPEN</span>';
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">${escapeHtml(s || '-')}</span>`;
+    }
+
+    function renderKeteranganBadge(ket) {
+      const k = (ket || '').toUpperCase();
+      if (k === 'PERMANEN') return '<span class="inline-block px-2 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px]">PERMANEN</span>';
+      if (k === 'TEMPORER') return '<span class="inline-block px-2 py-0.5 rounded bg-amber-500 text-white font-bold text-[10px]">TEMPORER</span>';
+      if (k === 'ANOMALI') return '<span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold text-[10px]">ANOMALI</span>';
+      return `<span class="inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">${escapeHtml(k || '-')}</span>`;
+    }
+
+    function onWorkzoneSelect() {
+      const sto = document.getElementById('f-workzone').value;
+      if (MASTER_STO[sto]) {
+        document.getElementById('f-sa').value = MASTER_STO[sto].sa;
+        document.getElementById('f-witel').value = MASTER_STO[sto].witel;
+      } else {
+        document.getElementById('f-sa').value = '';
+        document.getElementById('f-witel').value = '';
+      }
+    }
+
+    function autoCalculateTTRAndMonth() {
+      const repVal = document.getElementById('f-reported').value;
+      const clsVal = document.getElementById('f-closed').value;
+      if (repVal) {
+        const repDate = new Date(repVal);
+        if (!isNaN(repDate)) document.getElementById('f-bulan').value = MONTHS_ID[repDate.getMonth()];
+      }
+      if (repVal && clsVal) {
+        const d1 = new Date(repVal), d2 = new Date(clsVal);
+        if (!isNaN(d1) && !isNaN(d2) && d2 >= d1) {
+          document.getElementById('f-ttr').value = formatSecondsToHHMMSS(Math.floor((d2 - d1) / 1000));
+        }
+      }
+    }
+
+    function openTicketModal(id = null) {
+      const form = document.getElementById('ticket-form');
+      form.reset();
+      document.getElementById('form-id').value = id || '';
+
+      if (id) {
+        const t = ticketsData.find(item => item.id === id);
+        if (!t) return;
+        document.getElementById('modal-title').textContent = `Edit Tiket Gamas • ${t.incident}`;
+        document.getElementById('f-incident').value = t.incident || '';
+        document.getElementById('f-workzone').value = t.workzone || '';
+        onWorkzoneSelect();
+        if (!document.getElementById('f-sa').value) document.getElementById('f-sa').value = t.sa || '';
+        if (!document.getElementById('f-witel').value) document.getElementById('f-witel').value = t.witel || '';
+        document.getElementById('f-kategori').value = t.kategori || 'DISTRIBUSI';
+        document.getElementById('f-source').value = t.source || 'PROACTIVE';
+        document.getElementById('f-status').value = t.status || 'CLOSED';
+        document.getElementById('f-bulan').value = t.bulan || 'JANUARI';
+        document.getElementById('f-reported').value = normalizeDateTimeLocal(t.reportedDate);
+        document.getElementById('f-closed').value = normalizeDateTimeLocal(t.closedDate);
+        document.getElementById('f-ttr').value = t.ttr || '';
+        document.getElementById('f-summary').value = t.summary || '';
+        document.getElementById('f-keterangan').value = t.keterangan || 'PERMANEN';
+        document.getElementById('f-ticket-preman').value = t.ticketPreman || '';
+        document.getElementById('f-status-preman').value = t.statusPreman || '';
+        document.getElementById('f-type-gamas').value = t.typeGamas || '';
+        document.getElementById('f-impact-nodeb').value = t.impactNodeB || '';
+        document.getElementById('f-plan-permanen').value = t.planPermanenisasi || '';
+        document.getElementById('f-permanen-date').value = t.permanenDate || '';
+      } else {
+        document.getElementById('modal-title').textContent = 'Tambah Tiket Gamas Baru';
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        document.getElementById('f-reported').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        document.getElementById('f-bulan').value = MONTHS_ID[now.getMonth()];
+      }
+      document.getElementById('ticket-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTicketModal() { document.getElementById('ticket-modal').classList.add('hidden'); }
+
+    async function saveTicketForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('form-id').value;
+      const workzone = document.getElementById('f-workzone').value.toUpperCase();
+      const mapping = MASTER_STO[workzone] || {
+        sa: document.getElementById('f-sa').value.toUpperCase(),
+        witel: document.getElementById('f-witel').value.toUpperCase()
+      };
+      const bulan = document.getElementById('f-bulan').value.toUpperCase();
+      const mount = MONTHS_ID.indexOf(bulan) + 1 || 1;
+      const repDate = document.getElementById('f-reported').value;
+      const year = repDate ? repDate.slice(0, 4) : '2026';
+
+      const record = {
+        id: id || `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        incident: document.getElementById('f-incident').value.trim().toUpperCase(),
+        summary: document.getElementById('f-summary').value.trim(),
+        reportedDate: repDate,
+        ttr: document.getElementById('f-ttr').value.trim() || '00:00:00',
+        status: document.getElementById('f-status').value.toUpperCase(),
+        closedDate: document.getElementById('f-closed').value,
+        workzone, witel: mapping.witel, sa: mapping.sa,
+        kategori: document.getElementById('f-kategori').value.toUpperCase(),
+        mount, bulan,
+        source: document.getElementById('f-source').value.toUpperCase(),
+        keterangan: document.getElementById('f-keterangan').value.toUpperCase(),
+        ticketPreman: document.getElementById('f-ticket-preman').value.trim().toUpperCase(),
+        statusPreman: document.getElementById('f-status-preman').value.toUpperCase(),
+        impactNodeB: document.getElementById('f-impact-nodeb').value.trim().toUpperCase(),
+        planPermanenisasi: document.getElementById('f-plan-permanen').value.trim(),
+        permanenDate: document.getElementById('f-permanen-date').value.trim(),
+        typeGamas: document.getElementById('f-type-gamas').value.toUpperCase(),
+        bulanTiket: `${year}-${String(mount).padStart(2, '0')}-01`
+      };
+
+      if (id) {
+        const idx = ticketsData.findIndex(item => item.id === id);
+        if (idx !== -1) ticketsData[idx] = record;
+      } else {
+        ticketsData.unshift(record);
+      }
+
+      saveDataToStorage();
+      closeTicketModal();
+      renderAll();
+      showToast(`Tiket ${record.incident} disimpan.`, 'success');
+
+      if (getGasUrl() && isAutoSyncEnabled()) {
+        try { await callGasApi({ action: 'upsert', record }); } catch (err) {}
+      }
+    }
+
+    function openDetailModal(id) {
+      const t = ticketsData.find(item => item.id === id);
+      if (!t) return;
+      document.getElementById('detail-incident-title').textContent = `${t.incident} • ${t.workzone} (${t.sa})`;
+      document.getElementById('detail-edit-btn').onclick = () => { closeDetailModal(); openTicketModal(id); };
+      document.getElementById('detail-modal-body').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div><span class="text-slate-400 block">Witel / SA / STO</span><strong class="text-slate-900">${escapeHtml(t.witel)} / ${escapeHtml(t.sa)} / ${escapeHtml(t.workzone)}</strong></div>
+          <div><span class="text-slate-400 block">Kategori / Source</span><strong class="text-slate-900">${escapeHtml(t.kategori)} (${escapeHtml(t.source || '-')})</strong></div>
+          <div><span class="text-slate-400 block">Status / Keterangan</span><strong class="text-slate-900">${escapeHtml(t.status)} • ${escapeHtml(t.keterangan)}</strong></div>
+          <div><span class="text-slate-400 block">Reported Date</span><strong class="font-mono text-slate-900">${formatDisplayDate(t.reportedDate)}</strong></div>
+          <div><span class="text-slate-400 block">Closed Date</span><strong class="font-mono text-slate-900">${formatDisplayDate(t.closedDate)}</strong></div>
+          <div><span class="text-slate-400 block">Durasi TTR</span><strong class="font-mono text-rose-600">${escapeHtml(t.ttr || '-')}</strong></div>
+        </div>
+        <div><span class="font-bold text-slate-700 block mb-1">Summary Gangguan:</span><div class="p-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 leading-relaxed">${escapeHtml(t.summary)}</div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50/60 p-4 rounded-xl border border-amber-200">
+          <div><span class="text-amber-800/70 block">Ticket Preman & Status</span><strong class="font-mono text-slate-900">${escapeHtml(t.ticketPreman || '-')} ${t.statusPreman ? `(${escapeHtml(t.statusPreman)})` : ''}</strong></div>
+          <div><span class="text-amber-800/70 block">Type Gamas & Impact Node-B</span><strong class="font-mono text-rose-700">${escapeHtml(t.typeGamas || '-')} • ${escapeHtml(t.impactNodeB || 'Tidak ada')}</strong></div>
+          <div class="sm:col-span-2"><span class="text-amber-800/70 block">Plan Permanenisasi</span><strong class="text-slate-900">${escapeHtml(t.planPermanenisasi || '-')}</strong></div>
+          <div class="sm:col-span-2"><span class="text-amber-800/70 block">Permanen Date / Realisasi</span><strong class="text-emerald-700">${escapeHtml(t.permanenDate || '-')}</strong></div>
+        </div>
+      `;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+
+    function confirmDeleteTicket(id, incidentCode) {
+      openConfirmDialog('Hapus Tiket Gamas', `Yakin menghapus tiket ${incidentCode}?`, async () => {
+        ticketsData = ticketsData.filter(t => t.id !== id);
+        saveDataToStorage();
+        renderAll();
+        showToast(`Tiket ${incidentCode} dihapus.`, 'info');
+        if (getGasUrl() && isAutoSyncEnabled()) {
+          try { await callGasApi({ action: 'delete', incident: incidentCode }); } catch (err) {}
+        }
+      });
+    }
+
+    function confirmAction(type) {
+      document.getElementById('data-menu-dropdown').classList.add('hidden');
+      if (type === 'reset') {
+        openConfirmDialog('Reset Data Sampel', 'Ganti data saat ini dengan sampel bawaan?', () => {
+          ticketsData = [...SAMPLE_DATA]; saveDataToStorage(); renderAll(); showToast('Data direset.', 'success');
+        });
+      } else if (type === 'clear') {
+        openConfirmDialog('Kosongkan Semua Data', 'Hapus seluruh data lokal?', () => {
+          ticketsData = []; saveDataToStorage(); renderAll(); showToast('Data dikosongkan.', 'info');
+        });
+      }
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); pendingConfirmCallback = null; }
+    document.getElementById('confirm-execute-btn').addEventListener('click', () => { if (pendingConfirmCallback) pendingConfirmCallback(); closeConfirmModal(); });
+
+    function handleImportExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          const sheetName = workbook.SheetNames.find(n => n.toUpperCase().includes('GAMAS')) || workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+          if (rows.length < 2) { showToast('File Excel kosong.', 'error'); return; }
+
+          let headerRowIdx = 0;
+          for (let i = 0; i < Math.min(10, rows.length); i++) {
+            if (rows[i].map(c => String(c || '').trim().toUpperCase()).includes('INCIDENT')) { headerRowIdx = i; break; }
+          }
+
+          const headers = rows[headerRowIdx].map(h => String(h || '').trim().toUpperCase());
+          const statusIndices = [];
+          headers.forEach((h, idx) => { if (h === 'STATUS' || h.startsWith('STATUS.')) statusIndices.push(idx); });
+
+          const colIdx = {
+            incident: headers.indexOf('INCIDENT'), summary: headers.indexOf('SUMMARY'),
+            reportedDate: headers.findIndex(h => h.includes('REPORTED')), ttr: headers.indexOf('TTR'),
+            statusMain: statusIndices[0] !== undefined ? statusIndices[0] : 4,
+            closedDate: headers.findIndex(h => h.includes('CLOSED')), workzone: headers.indexOf('WORKZONE'),
+            witel: headers.indexOf('WITEL'), sa: headers.indexOf('SA'), kategori: headers.indexOf('KATEGORI'),
+            mount: headers.indexOf('MOUNT'), bulan: headers.indexOf('BULAN'),
+            source: statusIndices[1] !== undefined ? statusIndices[1] : headers.findIndex(h => h.includes('SOURCE')),
+            keterangan: headers.indexOf('KETERANGAN'), ticketPreman: headers.findIndex(h => h.includes('PREMAN')),
+            statusPreman: statusIndices[2] !== undefined ? statusIndices[2] : -1,
+            impactNodeB: headers.findIndex(h => h.includes('NODE')), planPermanenisasi: headers.findIndex(h => h.includes('PLAN')),
+            permanenDate: headers.findIndex(h => h.includes('PERMANEN DATE')), typeGamas: headers.findIndex(h => h.includes('TYPE')),
+            bulanTiket: headers.findIndex(h => h.includes('BULAN TIKET'))
+          };
+
+          const importedRecords = [];
+          for (let r = headerRowIdx + 1; r < rows.length; r++) {
+            const row = rows[r];
+            const inc = colIdx.incident >= 0 ? String(row[colIdx.incident] || '').trim() : '';
+            if (!inc || inc.toUpperCase() === 'TOTAL') continue;
+
+            const wz = colIdx.workzone >= 0 ? String(row[colIdx.workzone] || '').trim().toUpperCase() : '';
+            const stoMap = MASTER_STO[wz] || {};
+            const witel = (colIdx.witel >= 0 && row[colIdx.witel]) ? String(row[colIdx.witel]).trim().toUpperCase() : (stoMap.witel || 'MALANG');
+            const sa = (colIdx.sa >= 0 && row[colIdx.sa]) ? String(row[colIdx.sa]).trim().toUpperCase() : (stoMap.sa || '');
+            const repDate = colIdx.reportedDate >= 0 ? normalizeDateTimeLocal(row[colIdx.reportedDate]) : '';
+            const clsDate = colIdx.closedDate >= 0 ? normalizeDateTimeLocal(row[colIdx.closedDate]) : '';
+            
+            let rawTTR = colIdx.ttr >= 0 ? row[colIdx.ttr] : '';
+            if (rawTTR instanceof Date && !isNaN(rawTTR)) {
+              const pad = n => String(n).padStart(2, '0');
+              rawTTR = `${pad(rawTTR.getHours())}:${pad(rawTTR.getMinutes())}:${pad(rawTTR.getSeconds())}`;
+            } else if (typeof rawTTR === 'number') {
+              rawTTR = formatSecondsToHHMMSS(parseTTRToSeconds(rawTTR));
+            } else {
+              rawTTR = String(rawTTR || '').trim();
+            }
+
+            let bulan = colIdx.bulan >= 0 ? String(row[colIdx.bulan] || '').trim().toUpperCase() : '';
+            if (!bulan && repDate) { const d = new Date(repDate); if (!isNaN(d)) bulan = MONTHS_ID[d.getMonth()]; }
+            const mount = (colIdx.mount >= 0 && row[colIdx.mount]) ? Number(row[colIdx.mount]) : (MONTHS_ID.indexOf(bulan) + 1 || 1);
+
+            importedRecords.push({
+              id: `imp-${Date.now()}-${r}`, incident: inc.toUpperCase(),
+              summary: colIdx.summary >= 0 ? String(row[colIdx.summary] || '').trim() : '',
+              reportedDate: repDate, ttr: rawTTR,
+              status: colIdx.statusMain >= 0 ? String(row[colIdx.statusMain] || 'CLOSED').trim().toUpperCase() : 'CLOSED',
+              closedDate: clsDate, workzone: wz, witel, sa,
+              kategori: colIdx.kategori >= 0 ? String(row[colIdx.kategori] || 'DISTRIBUSI').trim().toUpperCase() : 'DISTRIBUSI',
+              mount, bulan: bulan || 'JANUARI',
+              source: colIdx.source >= 0 ? String(row[colIdx.source] || '').trim().toUpperCase() : 'PROACTIVE',
+              keterangan: colIdx.keterangan >= 0 ? String(row[colIdx.keterangan] || 'PERMANEN').trim().toUpperCase() : 'PERMANEN',
+              ticketPreman: colIdx.ticketPreman >= 0 ? String(row[colIdx.ticketPreman] || '').trim().toUpperCase() : '',
+              statusPreman: colIdx.statusPreman >= 0 ? String(row[colIdx.statusPreman] || '').trim().toUpperCase() : '',
+              impactNodeB: colIdx.impactNodeB >= 0 ? String(row[colIdx.impactNodeB] || '').trim().toUpperCase() : '',
+              planPermanenisasi: colIdx.planPermanenisasi >= 0 ? String(row[colIdx.planPermanenisasi] || '').trim() : '',
+              permanenDate: colIdx.permanenDate >= 0 ? String(row[colIdx.permanenDate] || '').trim() : '',
+              typeGamas: colIdx.typeGamas >= 0 ? String(row[colIdx.typeGamas] || '').trim().toUpperCase() : '',
+              bulanTiket: colIdx.bulanTiket >= 0 ? String(row[colIdx.bulanTiket] || '').trim() : `2026-${String(mount).padStart(2, '0')}-01`
+            });
+          }
+
+          if (importedRecords.length === 0) { showToast('Tidak ditemukan baris tiket valid.', 'error'); return; }
+          ticketsData = importedRecords;
+          saveDataToStorage();
+          currentPage = 1;
+          renderAll();
+          showToast(`Berhasil import ${importedRecords.length} tiket!`, 'success');
+
+          if (getGasUrl() && isAutoSyncEnabled()) {
+            await syncPushAllToGSheet();
+          }
+        } catch (err) {
+          showToast('Gagal membaca file Excel.', 'error');
+        } finally { event.target.value = ''; }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function handleExportExcel() {
+      const exportSource = currentTab === 'tickets' ? getTableFilteredData() : getDashboardFilteredData();
+      if (exportSource.length === 0) { showToast('Tidak ada data untuk di-export.', 'error'); return; }
+      const headerRow = [
+        'INCIDENT', 'SUMMARY', 'REPORTED DATE', 'TTR', 'STATUS',
+        'CLOSED DATE', 'WORKZONE', 'WITEL', 'SA', 'KATEGORI',
+        'MOUNT', 'BULAN', 'STATUS', 'KETERANGAN', 'TICKET PREMAN',
+        'STATUS', 'IMPACT NODE-B', 'PLAN PERMANENISASI', 'PERMANEN DATE',
+        'TYPE GAMAS', 'BULAN TIKET'
+      ];
+      const aoaData = [headerRow];
+      exportSource.forEach(t => {
+        aoaData.push([
+          t.incident || '', t.summary || '', formatDisplayDate(t.reportedDate), t.ttr || '', t.status || '',
+          formatDisplayDate(t.closedDate), t.workzone || '', t.witel || '', t.sa || '', t.kategori || '',
+          t.mount || '', t.bulan || '', t.source || '', t.keterangan || '', t.ticketPreman || '',
+          t.statusPreman || '', t.impactNodeB || '', t.planPermanenisasi || '', t.permanenDate || '',
+          t.typeGamas || '', t.bulanTiket || ''
+        ]);
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaData), 'GAMAS 2026');
+      const masterRows = [['WORKZONE', 'SA', 'WITEL']];
+      Object.keys(MASTER_STO).sort().forEach(sto => masterRows.push([sto, MASTER_STO[sto].sa, MASTER_STO[sto].witel]));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(masterRows), 'MASTER STO');
+      XLSX.writeFile(wb, `DETAIL_TICKET_GAMAS_MALANG_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast(`Export berhasil (${exportSource.length} baris).`, 'success');
+    }
+
+    function renderSlides() {
+      const data = getDashboardFilteredData();
+      const total = data.length;
+      document.getElementById('slide-date-0').textContent = `Update: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+      const dist = data.filter(d => d.kategori === 'DISTRIBUSI').length;
+      const feed = data.filter(d => d.kategori === 'FEEDER').length;
+      const gpon = data.filter(d => d.kategori === 'GPON').length;
+      const closed = data.filter(d => d.status === 'CLOSED').length;
+      const closedRate = total > 0 ? ((closed / total) * 100).toFixed(1) : '0.0';
+      const permanen = data.filter(d => d.keterangan === 'PERMANEN').length;
+      const permanenPct = total > 0 ? ((permanen / total) * 100).toFixed(1) : '0.0';
+      const temporer = data.filter(d => d.keterangan === 'TEMPORER').length;
+      const premanOpen = data.filter(d => d.statusPreman === 'OPEN').length;
+      const validTTR = data.filter(d => parseTTRToSeconds(d.ttr) > 0 && d.status !== 'CANCEL');
+      const avgSec = validTTR.length > 0 ? Math.round(validTTR.reduce((a, b) => a + parseTTRToSeconds(b.ttr), 0) / validTTR.length) : 0;
+      const comp = validTTR.filter(d => parseTTRToSeconds(d.ttr) <= 14400).length;
+      const compPct = validTTR.length > 0 ? ((comp / validTTR.length) * 100).toFixed(1) : '0.0';
+      const nodeBSites = data.reduce((sum, d) => sum + countNodeBSites(d.impactNodeB), 0);
+
+      document.getElementById('s1-total').textContent = total;
+      document.getElementById('s1-cat-breakdown').textContent = `Distribusi: ${dist} | Feeder: ${feed} | GPON: ${gpon}`;
+      document.getElementById('s1-closed-rate').textContent = `Closed Rate: ${closedRate}% (${closed}/${total} tiket)`;
+      document.getElementById('s1-permanen').textContent = permanen;
+      document.getElementById('s1-permanen-pct').textContent = `${permanenPct}% dari total insiden`;
+      document.getElementById('s1-temporer').textContent = temporer;
+      document.getElementById('s1-preman-open').textContent = `${premanOpen} Ticket Preman berstatus OPEN`;
+      document.getElementById('s1-mttr').textContent = formatSecondsToHHMMSS(avgSec);
+      document.getElementById('s1-compliance').textContent = `SLA <= 4 Jam: ${compPct}%`;
+      document.getElementById('s1-nodeb').textContent = `Total Impact: ${nodeBSites} Site Node-B`;
+      document.getElementById('s1-takeaway').textContent = `Tercatat ${total} tiket Gamas dengan tingkat permanenisasi ${permanenPct}% (${permanen} tiket) dan rata-rata TTR ${formatSecondsToHHMMSS(avgSec)}. Terdapat ${temporer} tiket TEMPORER (${premanOpen} Preman OPEN).`;
+
+      const saList = [...new Set(Object.values(MASTER_STO).map(v => v.sa))].sort();
+      document.getElementById('s2-sa-tbody').innerHTML = saList.map(sa => {
+        const witel = Object.values(MASTER_STO).find(v => v.sa === sa)?.witel || '-';
+        const recs = data.filter(d => d.sa === sa);
+        const saTtrRecs = recs.filter(d => parseTTRToSeconds(d.ttr) > 0 && d.status !== 'CANCEL');
+        const saAvgSec = saTtrRecs.length > 0 ? Math.round(saTtrRecs.reduce((a, b) => a + parseTTRToSeconds(b.ttr), 0) / saTtrRecs.length) : 0;
+        return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 font-bold text-slate-900">${sa}</td><td class="py-2.5 px-4 text-slate-500">${witel}</td><td class="py-2.5 px-3 text-center font-mono font-bold">${recs.length}</td><td class="py-2.5 px-3 text-center font-mono">${recs.filter(d => d.kategori === 'DISTRIBUSI').length}</td><td class="py-2.5 px-3 text-center font-mono">${recs.filter(d => d.kategori === 'FEEDER').length}</td><td class="py-2.5 px-3 text-center font-mono">${recs.filter(d => d.kategori === 'GPON').length}</td><td class="py-2.5 px-3 text-center font-mono font-bold text-emerald-700 bg-emerald-50/60">${recs.filter(d => d.keterangan === 'PERMANEN').length}</td><td class="py-2.5 px-3 text-center font-mono font-bold text-amber-700 bg-amber-50/60">${recs.filter(d => d.keterangan === 'TEMPORER').length}</td><td class="py-2.5 px-3 text-center font-mono text-slate-500">${recs.filter(d => d.keterangan === 'ANOMALI' || d.keterangan === 'CANCEL').length}</td><td class="py-2.5 px-4 text-right font-mono font-bold ${saAvgSec > 14400 ? 'text-rose-600' : 'text-slate-800'}">${formatSecondsToHHMMSS(saAvgSec)}</td></tr>`;
+      }).join('');
+
+      const tempItems = data.filter(d => d.keterangan === 'TEMPORER' || d.statusPreman === 'OPEN');
+      document.getElementById('s3-temporer-tbody').innerHTML = tempItems.length === 0 ? '<tr><td colspan="7" class="py-8 text-center text-slate-500">Nihil tiket Temporer / Preman Open.</td></tr>' : tempItems.slice(0, 8).map(t => `
+        <tr><td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(t.incident)}</td><td class="py-2 px-3 whitespace-nowrap font-semibold">${escapeHtml(t.workzone)} / ${escapeHtml(t.sa)}</td><td class="py-2 px-3 whitespace-nowrap">${escapeHtml(t.kategori)}</td><td class="py-2 px-3 max-w-xs truncate">${escapeHtml(t.summary)}</td><td class="py-2 px-3 font-mono whitespace-nowrap">${escapeHtml(t.ticketPreman || '-')}</td><td class="py-2 px-3 font-medium text-amber-900">${escapeHtml(t.planPermanenisasi || 'Dalam koordinasi')}</td><td class="py-2 px-3 font-mono font-bold text-rose-600 whitespace-nowrap">${escapeHtml(t.impactNodeB || '-')}</td></tr>
+      `).join('');
+
+      const topTTR = [...validTTR].sort((a, b) => parseTTRToSeconds(b.ttr) - parseTTRToSeconds(a.ttr)).slice(0, 5);
+      document.getElementById('s4-top-ttr').innerHTML = topTTR.length === 0 ? '<p class="text-slate-400">Belum ada data TTR.</p>' : topTTR.map((t, i) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200"><div class="min-w-0 pr-2"><div class="font-mono font-bold text-slate-900">#${i+1} ${escapeHtml(t.incident)} (${escapeHtml(t.workzone)})</div><div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.summary)}</div></div><span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-mono font-extrabold shrink-0">${escapeHtml(t.ttr)}</span></div>
+      `).join('');
+
+      const nodeBItems = data.filter(d => countNodeBSites(d.impactNodeB) > 0 || d.typeGamas === 'NODEB').slice(0, 5);
+      document.getElementById('s4-nodeb-list').innerHTML = nodeBItems.length === 0 ? '<p class="text-slate-400">Tidak ada gangguan berdampak Node-B.</p>' : nodeBItems.map(t => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-rose-200/70"><div class="min-w-0 pr-2"><div class="font-mono font-bold text-slate-900">${escapeHtml(t.incident)} (${escapeHtml(t.sa)})</div><div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.planPermanenisasi || t.summary)}</div></div><span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-bold shrink-0">${escapeHtml(t.impactNodeB || 'NODEB')}</span></div>
+      `).join('');
+    }
+
+    function goToSlide(idx) {
+      currentSlideIndex = idx;
+      for (let i = 0; i < 4; i++) {
+        const slideEl = document.getElementById(`slide-${i}`), pillEl = document.getElementById(`slide-pill-${i}`);
+        if (i === idx) { slideEl.classList.remove('hidden'); pillEl.classList.add('bg-white', 'text-slate-900', 'shadow-sm', 'font-bold'); }
+        else { slideEl.classList.add('hidden'); pillEl.classList.remove('bg-white', 'text-slate-900', 'shadow-sm', 'font-bold'); }
+      }
+      document.getElementById('slide-counter').textContent = `${idx + 1} / 4`;
+    }
+    function nextSlide() { goToSlide((currentSlideIndex + 1) % 4); }
+    function prevSlide() { goToSlide((currentSlideIndex + 3) % 4); }
+    function toggleFullscreenSlide() { const el = document.getElementById('slide-deck-container'); if (!document.fullscreenElement) el.requestFullscreen?.(); else document.exitFullscreen?.(); }
+    function handlePrint() { document.getElementById('print-timestamp').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID'); if (currentTab === 'slides') printAllSlides(); else window.print(); }
+    function printAllSlides() {
+      document.getElementById('print-timestamp').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID');
+      for (let i = 0; i < 4; i++) document.getElementById(`slide-${i}`).classList.remove('hidden');
+      window.print();
+      setTimeout(() => goToSlide(currentSlideIndex), 300);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = { success: 'bg-emerald-600 text-white border-emerald-500', error: 'bg-rose-600 text-white border-rose-500', info: 'bg-slate-900 text-white border-slate-700' };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => toast.remove(), 300); }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
